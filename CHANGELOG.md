@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.27
+
+- build(deps): bump github.com/KimMachineGun/automemlimit
+- build(deps): bump github.com/steadybit/action-kit/go/action_kit_test
+- build(deps): bump github.com/steadybit/extension-kit
+- chore: merge duplicate v1.0.26 changelog sections
+- chore: remove invalid artifacthub.io/images annotation
+- ci: restart test environments without the deployer token (#86)
+- ci: stop passing unused secrets to the shared workflow (#83)
+
 ## v1.0.26
 
 - fix: Attack (step target) events now carry the run id in `execution_id` and the experiment key in a new `experiment_key` tag. Previously `execution_id` held the experiment key, so Splunk searches that relied on that value need to be updated.
