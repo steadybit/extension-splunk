@@ -9,6 +9,7 @@ package extslos
 
 import (
 	"context"
+	"fmt"
 	"github.com/go-resty/resty/v2"
 	"github.com/rs/zerolog/log"
 	"github.com/steadybit/discovery-kit/go/discovery_kit_api"
@@ -16,6 +17,7 @@ import (
 	"github.com/steadybit/discovery-kit/go/discovery_kit_sdk"
 	"github.com/steadybit/extension-kit/extbuild"
 	"github.com/steadybit/extension-splunk/config"
+	"strings"
 	"time"
 )
 
@@ -109,10 +111,10 @@ func (d *sloDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescrip
 }
 
 func (d *sloDiscovery) DiscoverTargets(ctx context.Context) ([]discovery_kit_api.Target, error) {
-	return getAllSLOs(ctx, RestyClient), nil
+	return getAllSLOs(ctx, RestyClient)
 }
 
-func getAllSLOs(ctx context.Context, client *resty.Client) []discovery_kit_api.Target {
+func getAllSLOs(ctx context.Context, client *resty.Client) ([]discovery_kit_api.Target, error) {
 	result := make([]discovery_kit_api.Target, 0, 1000)
 
 	var splunkResponse Response
@@ -123,15 +125,14 @@ func getAllSLOs(ctx context.Context, client *resty.Client) []discovery_kit_api.T
 		Post("/v2/slo/search")
 
 	if err != nil {
-		log.Err(err).Msgf("Failed to retrieve detectors from Splunk. Full response: %v", res.String())
-		return result
+		return nil, fmt.Errorf("failed to retrieve SLOs from Splunk: %w", err)
 	}
 
 	if res.StatusCode() != 200 && res.StatusCode() != 404 {
 		log.Warn().Msgf("Splunk API responded with unexpected status code %d while retrieving slos. Full response: %v",
 			res.StatusCode(),
 			res.String())
-		return result
+		return nil, fmt.Errorf("splunk API responded with unexpected status code %d while retrieving SLOs: %s", res.StatusCode(), strings.TrimSpace(res.String()))
 	} else {
 		log.Trace().Msgf("Splunk response: %v", splunkResponse)
 
@@ -149,5 +150,5 @@ func getAllSLOs(ctx context.Context, client *resty.Client) []discovery_kit_api.T
 		}
 	}
 
-	return discovery_kit_commons.ApplyAttributeExcludes(result, config.Config.DiscoveryAttributesExcludesSLO)
+	return discovery_kit_commons.ApplyAttributeExcludes(result, config.Config.DiscoveryAttributesExcludesSLO), nil
 }
