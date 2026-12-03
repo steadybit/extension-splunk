@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -359,6 +360,62 @@ func TestStatus_Non2xxResponse(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "401") || !strings.Contains(err.Error(), "detector1") {
 		t.Errorf("Expected status code and detector id in error, got %q", err.Error())
+	}
+}
+
+func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
+	ts := newTestServer([]Incident{}, http.StatusServiceUnavailable)
+	defer ts.Close()
+	client := resty.New().SetBaseURL(ts.URL)
+
+	state := DetectorCheckState{
+		DetectorId:     "detector1",
+		DetectorName:   "Detector One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  Anomalous,
+		StateCheckMode: stateCheckModeAtLeastOnce,
+	}
+
+	// A 503 while the step runs is a poll without an observation, not a failure.
+	result, err := DetectorCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a 503 to be tolerated, got %v", err)
+	}
+	if result.Completed || result.Error != nil {
+		t.Fatalf("Expected a running check without error, got %+v", result)
+	}
+
+	// Still failing at the end: the check fails and names the last API error.
+	state.End = time.Now().Add(-1 * time.Second)
+	result, err = DetectorCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a 503 to be tolerated, got %v", err)
+	}
+	if !result.Completed || result.Error == nil || *result.Error.Status != action_kit_api.Failed {
+		t.Fatalf("Expected a completed, failed check, got %+v", result)
+	}
+	if !strings.Contains(result.Error.Title, "Last API error") || !strings.Contains(result.Error.Title, "503") {
+		t.Errorf("Expected the last API error in the title, got %q", result.Error.Title)
+	}
+}
+
+func TestStatus_TransientErrorFailsAllTheTime(t *testing.T) {
+	ts := newTestServer([]Incident{}, http.StatusServiceUnavailable)
+	defer ts.Close()
+
+	state := DetectorCheckState{
+		DetectorId:     "detector1",
+		DetectorName:   "Detector One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  Ok,
+		StateCheckMode: stateCheckModeAllTheTime,
+	}
+
+	_, err := DetectorCheckStatus(context.Background(), &state, resty.New().SetBaseURL(ts.URL))
+	if err == nil || !strings.Contains(err.Error(), "503") {
+		t.Fatalf("Expected a 503 error in 'All the time' mode, got %v", err)
 	}
 }
 

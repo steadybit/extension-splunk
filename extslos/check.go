@@ -18,6 +18,7 @@ import (
 	"github.com/steadybit/extension-kit/extbuild"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/steadybit/extension-splunk/config"
+	"net/http"
 	"strings"
 	"time"
 )
@@ -51,6 +52,9 @@ type SloCheckState struct {
 	// that a deviating state was observed during the step so the failure can be reported once the step ends.
 	DeviationSeen  bool
 	DeviationTitle string
+	// LastApiError remembers the last transient API error (transport error, 429 or 5xx) tolerated in
+	// 'At least once' mode, so a check that never saw the expected state can name it.
+	LastApiError string
 }
 
 func NewSloStateCheckAction() action_kit_sdk.Action[SloCheckState] {
@@ -281,12 +285,32 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		SetBody(jsonData).
 		Post("/v2/slo/search")
 
+	var apiErr *extension_kit.ExtensionError
+	transient := false
 	if err != nil {
-		return nil, new(extension_kit.ToError(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s. Full response: %v", state.SloID, res.String()), err))
+		apiErr = new(extension_kit.ToError(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s. Full response: %v", state.SloID, res.String()), err))
+		transient = true
+	} else if !res.IsSuccess() {
+		apiErr = new(extension_kit.ToError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, strings.TrimSpace(res.String())), nil))
+		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
-
-	if !res.IsSuccess() {
-		return nil, new(extension_kit.ToError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, strings.TrimSpace(res.String())), nil))
+	if apiErr != nil {
+		// A transient error is a poll without an observation where a later poll can still pass the check: in
+		// 'At least once' mode, or without an expected state. Anything else, like a 4xx (wrong token or id) or
+		// any error in 'All the time' mode, fails the check at once.
+		if !transient || (len(state.ExpectedState) > 0 && state.StateCheckMode != stateCheckModeAtLeastOnce) {
+			return nil, apiErr
+		}
+		state.LastApiError = apiErr.Title
+		completed := now.After(state.End)
+		var checkError *action_kit_api.ActionKitError
+		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
+			checkError = new(action_kit_api.ActionKitError{
+				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once. Last API error: %s", state.SloName, state.ExpectedState, state.LastApiError),
+				Status: extutil.Ptr(action_kit_api.Failed),
+			})
+		}
+		return &action_kit_api.StatusResult{Completed: completed, Error: checkError}, nil
 	}
 
 	if state.CheckNewAlertsOnly {
@@ -331,10 +355,14 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		}
 
 		if completed && !state.StateCheckSuccess {
+			title := fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once.",
+				state.SloName,
+				state.ExpectedState)
+			if state.LastApiError != "" {
+				title += " Some polls failed, last API error: " + state.LastApiError
+			}
 			checkError = new(action_kit_api.ActionKitError{
-				Title: fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once.",
-					state.SloName,
-					state.ExpectedState),
+				Title:  title,
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
 		}
