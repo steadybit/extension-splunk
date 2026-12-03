@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -392,7 +391,7 @@ func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Expected a 503 to be tolerated, got %v", err)
 	}
-	if !result.Completed || result.Error == nil || *result.Error.Status != action_kit_api.Failed {
+	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
 		t.Fatalf("Expected a completed, failed check, got %+v", result)
 	}
 	if !strings.Contains(result.Error.Title, "Last API error") || !strings.Contains(result.Error.Title, "503") {
