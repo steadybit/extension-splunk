@@ -267,7 +267,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 	}
 
 	if !res.IsSuccess() {
-		log.Err(err).Msgf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s. Full response: %v", res.StatusCode(), state.DetectorId, res.String())
+		log.Error().Msgf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s. Full response: %v", res.StatusCode(), state.DetectorId, res.String())
 	} else {
 		if state.CheckNewIncidentsOnly {
 			var filteredIncidents []Incident

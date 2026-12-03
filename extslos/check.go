@@ -287,7 +287,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	}
 
 	if !res.IsSuccess() {
-		log.Err(err).Msgf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, res.String())
+		log.Error().Msgf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, res.String())
 	} else {
 		if state.CheckNewAlertsOnly {
 			var filteredSlos []Slo
