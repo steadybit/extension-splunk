@@ -11,7 +11,6 @@ import (
 	"context"
 	"fmt"
 	"github.com/go-resty/resty/v2"
-	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
 	extension_kit "github.com/steadybit/extension-kit"
@@ -267,17 +266,17 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 	}
 
 	if !res.IsSuccess() {
-		log.Error().Msgf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s. Full response: %v", res.StatusCode(), state.DetectorId, res.String())
-	} else {
-		if state.CheckNewIncidentsOnly {
-			var filteredIncidents []Incident
-			for _, incident := range incidents {
-				if time.UnixMilli(incident.AnomalyStateUpdateTimestamp).After(state.Start) {
-					filteredIncidents = append(filteredIncidents, incident)
-				}
+		return nil, new(extension_kit.ToError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s. Full response: %v", res.StatusCode(), state.DetectorId, strings.TrimSpace(res.String())), nil))
+	}
+
+	if state.CheckNewIncidentsOnly {
+		var filteredIncidents []Incident
+		for _, incident := range incidents {
+			if time.UnixMilli(incident.AnomalyStateUpdateTimestamp).After(state.Start) {
+				filteredIncidents = append(filteredIncidents, incident)
 			}
-			incidents = filteredIncidents
 		}
+		incidents = filteredIncidents
 	}
 
 	completed := now.After(state.End)

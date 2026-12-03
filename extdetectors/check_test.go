@@ -340,6 +340,28 @@ func TestStatus_ClientError(t *testing.T) {
 	}
 }
 
+func TestStatus_Non2xxResponse(t *testing.T) {
+	ts := newTestServer([]Incident{}, http.StatusUnauthorized)
+	defer ts.Close()
+
+	state := DetectorCheckState{
+		DetectorId:     "detector1",
+		DetectorName:   "Detector One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  Ok,
+		StateCheckMode: stateCheckModeAllTheTime,
+	}
+
+	_, err := DetectorCheckStatus(context.Background(), &state, resty.New().SetBaseURL(ts.URL))
+	if err == nil {
+		t.Fatal("Expected error for a 401 response, got nil")
+	}
+	if !strings.Contains(err.Error(), "401") || !strings.Contains(err.Error(), "detector1") {
+		t.Errorf("Expected status code and detector id in error, got %q", err.Error())
+	}
+}
+
 // --- Test for toMetric ---
 
 func TestToMetric(t *testing.T) {

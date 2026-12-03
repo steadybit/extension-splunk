@@ -12,7 +12,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/go-resty/resty/v2"
-	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
 	extension_kit "github.com/steadybit/extension-kit"
@@ -287,17 +286,17 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	}
 
 	if !res.IsSuccess() {
-		log.Error().Msgf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, res.String())
-	} else {
-		if state.CheckNewAlertsOnly {
-			var filteredSlos []Slo
-			for _, slo := range slosFound.Results {
-				if time.UnixMilli(slo.LastUpdated).After(state.Start) {
-					filteredSlos = append(filteredSlos, slo)
-				}
+		return nil, new(extension_kit.ToError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, strings.TrimSpace(res.String())), nil))
+	}
+
+	if state.CheckNewAlertsOnly {
+		var filteredSlos []Slo
+		for _, slo := range slosFound.Results {
+			if time.UnixMilli(slo.LastUpdated).After(state.Start) {
+				filteredSlos = append(filteredSlos, slo)
 			}
-			slosFound.Results = filteredSlos
 		}
+		slosFound.Results = filteredSlos
 	}
 
 	completed := now.After(state.End)

@@ -309,6 +309,27 @@ func TestStatus_ClientError(t *testing.T) {
 	}
 }
 
+func TestStatus_Non2xxResponse(t *testing.T) {
+	ts := newTestServer([]byte(`{"message":"forbidden"}`), http.StatusForbidden)
+	defer ts.Close()
+
+	state := SloCheckState{
+		SloID:          "slo1",
+		SloName:        "SLO One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  breachAlertsTriggered,
+		StateCheckMode: stateCheckModeAllTheTime,
+	}
+	_, err := SLOCheckStatus(context.Background(), &state, resty.New().SetBaseURL(ts.URL))
+	if err == nil {
+		t.Fatal("Expected error for a 403 response, got nil")
+	}
+	if !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "forbidden") {
+		t.Errorf("Expected status code and body in error, got %q", err.Error())
+	}
+}
+
 // TestToMetric verifies that toMetric builds a metric correctly.
 func TestToMetric(t *testing.T) {
 	now := time.Now()
