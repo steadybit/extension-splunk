@@ -242,12 +242,12 @@ func handlePostEvent(ctx context.Context, client *resty.Client, event *Event) {
 		Post("/v2/event")
 
 	if err != nil {
-		log.Err(err).Msgf("Failed to post event, body: %v. Full response: %v", eventBytes, res.String())
+		log.Err(err).Msgf("Failed to post event, body: %s. Full response: %v", eventBytes, res.String())
 		return
 	}
 
 	if !res.IsSuccess() {
-		log.Err(err).Msgf("Splunk Ingest API responded with unexpected status code %d while posting events. Full response: %v", res.StatusCode(), res.String())
+		log.Error().Msgf("Splunk Ingest API responded with unexpected status code %d while posting events. Full response: %v", res.StatusCode(), res.String())
 	}
 }
 
