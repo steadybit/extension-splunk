@@ -309,6 +309,111 @@ func TestStatus_ClientError(t *testing.T) {
 	}
 }
 
+func TestStatus_Non2xxResponse(t *testing.T) {
+	ts := newTestServer([]byte(`{"message":"forbidden"}`), http.StatusForbidden)
+	defer ts.Close()
+
+	state := SloCheckState{
+		SloID:          "slo1",
+		SloName:        "SLO One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  breachAlertsTriggered,
+		StateCheckMode: stateCheckModeAllTheTime,
+	}
+	_, err := SLOCheckStatus(context.Background(), &state, resty.New().SetBaseURL(ts.URL))
+	if err == nil {
+		t.Fatal("Expected error for a 403 response, got nil")
+	}
+	if !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "forbidden") {
+		t.Errorf("Expected status code and body in error, got %q", err.Error())
+	}
+}
+
+func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
+	ts := newTestServer([]byte(`{"message":"unavailable"}`), http.StatusServiceUnavailable)
+	defer ts.Close()
+	client := resty.New().SetBaseURL(ts.URL)
+
+	state := SloCheckState{
+		SloID:          "slo1",
+		SloName:        "SLO One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  breachAlertsTriggered,
+		StateCheckMode: stateCheckModeAtLeastOnce,
+	}
+
+	// A 503 while the step runs is a poll without an observation, not a failure.
+	result, err := SLOCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a 503 to be tolerated, got %v", err)
+	}
+	if result.Completed || result.Error != nil {
+		t.Fatalf("Expected a running check without error, got %+v", result)
+	}
+
+	// Still failing at the end: the check fails and names the last API error.
+	state.End = time.Now().Add(-1 * time.Second)
+	result, err = SLOCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a 503 to be tolerated, got %v", err)
+	}
+	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
+		t.Fatalf("Expected a completed, failed check, got %+v", result)
+	}
+	if !strings.Contains(result.Error.Title, "Last API error") || !strings.Contains(result.Error.Title, "503") {
+		t.Errorf("Expected the last API error in the title, got %q", result.Error.Title)
+	}
+}
+
+func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
+	client := resty.New().SetTransport(&simulateClientErrorRoundTripper{})
+
+	state := SloCheckState{
+		SloID:          "slo1",
+		SloName:        "SLO One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(-1 * time.Second),
+		ExpectedState:  breachAlertsTriggered,
+		StateCheckMode: stateCheckModeAtLeastOnce,
+	}
+
+	// A transport error has no response body: the cause is only in the error's detail and must not be lost.
+	result, err := SLOCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a transport error to be tolerated, got %v", err)
+	}
+	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
+		t.Fatalf("Expected a completed, failed check, got %+v", result)
+	}
+	if !strings.Contains(result.Error.Title, "forced error") {
+		t.Errorf("Expected the transport error's cause in the title, got %q", result.Error.Title)
+	}
+	if strings.Contains(result.Error.Title, "Full response:") {
+		t.Errorf("Expected no empty 'Full response:' in the title, got %q", result.Error.Title)
+	}
+}
+
+func TestStatus_TransientErrorFailsAllTheTime(t *testing.T) {
+	ts := newTestServer([]byte(`{"message":"unavailable"}`), http.StatusServiceUnavailable)
+	defer ts.Close()
+
+	state := SloCheckState{
+		SloID:          "slo1",
+		SloName:        "SLO One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(5 * time.Minute),
+		ExpectedState:  breachAlertsTriggered,
+		StateCheckMode: stateCheckModeAllTheTime,
+	}
+
+	_, err := SLOCheckStatus(context.Background(), &state, resty.New().SetBaseURL(ts.URL))
+	if err == nil || !strings.Contains(err.Error(), "503") {
+		t.Fatalf("Expected a 503 error in 'All the time' mode, got %v", err)
+	}
+}
+
 // TestToMetric verifies that toMetric builds a metric correctly.
 func TestToMetric(t *testing.T) {
 	now := time.Now()

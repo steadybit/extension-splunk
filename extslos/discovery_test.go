@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-resty/resty/v2"
@@ -112,7 +113,7 @@ func TestDiscoverTargets_ValidResponse(t *testing.T) {
 	}
 }
 
-// TestDiscoverTargets_UnexpectedStatus tests the behavior when the Splunk API returns an unexpected status code.
+// TestDiscoverTargets_UnexpectedStatus tests that an unexpected status code fails the discovery instead of reporting zero targets.
 func TestDiscoverTargets_UnexpectedStatus(t *testing.T) {
 	// Create a test server that returns a 500 error.
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,8 +127,8 @@ func TestDiscoverTargets_UnexpectedStatus(t *testing.T) {
 
 	d := &sloDiscovery{}
 	targets, err := d.DiscoverTargets(context.Background())
-	if err != nil {
-		t.Errorf("DiscoverTargets returned error: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "500") {
+		t.Errorf("DiscoverTargets returned error %v; want an error containing %q", err, "500")
 	}
 	if len(targets) != 0 {
 		t.Errorf("DiscoverTargets returned %d targets; want 0", len(targets))
@@ -164,15 +165,15 @@ func (e *simulateClientErrorRoundTripper) RoundTrip(req *http.Request) (*http.Re
 	return nil, errors.New("forced error")
 }
 
-// TestDiscoverTargets_ClientError tests that an error during the HTTP call is handled gracefully.
+// TestDiscoverTargets_ClientError tests that an error during the HTTP call fails the discovery.
 func TestDiscoverTargets_ClientError(t *testing.T) {
 	client := resty.New().SetTransport(&simulateClientErrorRoundTripper{})
 	RestyClient = client
 
 	d := &sloDiscovery{}
 	targets, err := d.DiscoverTargets(context.Background())
-	if err != nil {
-		t.Errorf("DiscoverTargets returned error: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "forced error") {
+		t.Errorf("DiscoverTargets returned error %v; want an error containing %q", err, "forced error")
 	}
 	if len(targets) != 0 {
 		t.Errorf("DiscoverTargets returned %d targets; want 0", len(targets))
