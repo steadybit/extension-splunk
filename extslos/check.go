@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/go-resty/resty/v2"
+	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
 	extension_kit "github.com/steadybit/extension-kit"
@@ -251,6 +252,15 @@ func (m *SloStateCheckAction) Status(ctx context.Context, state *SloCheckState) 
 	return SLOCheckStatus(ctx, state, RestyClient)
 }
 
+// withResponse appends the response body to msg, if there is one: after a transport error (timeout, DNS,
+// connection refused) there is none, and the cause is in the error's detail instead.
+func withResponse(msg string, res *resty.Response) string {
+	if body := strings.TrimSpace(res.String()); body != "" {
+		return msg + " Full response: " + body
+	}
+	return msg
+}
+
 func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Client) (*action_kit_api.StatusResult, error) {
 	now := time.Now()
 	breachAlertsTriggered := strings.Contains(state.ExpectedState, breachAlertsTriggered)
@@ -288,10 +298,10 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s. Full response: %v", state.SloID, res.String()), err))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s.", state.SloID), res), err))
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s. Full response: %v", res.StatusCode(), state.SloID, strings.TrimSpace(res.String())), nil))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s.", res.StatusCode(), state.SloID), res), nil))
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
@@ -301,7 +311,9 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		if !transient || (len(state.ExpectedState) > 0 && state.StateCheckMode != stateCheckModeAtLeastOnce) {
 			return nil, apiErr
 		}
-		state.LastApiError = apiErr.Title
+		// Error() keeps the detail, where a transport error carries its cause.
+		state.LastApiError = apiErr.Error()
+		log.Warn().Msgf("Tolerating a failed poll of SLO '%s' (%s), a later poll can still pass the check: %s", state.SloName, state.SloID, state.LastApiError)
 		completed := now.After(state.End)
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {

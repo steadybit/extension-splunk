@@ -399,6 +399,34 @@ func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
 	}
 }
 
+func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
+	client := resty.New().SetTransport(&simulateClientErrorRoundTripper{})
+
+	state := DetectorCheckState{
+		DetectorId:     "detector1",
+		DetectorName:   "Detector One",
+		Start:          time.Now().Add(-5 * time.Minute),
+		End:            time.Now().Add(-1 * time.Second),
+		ExpectedState:  Anomalous,
+		StateCheckMode: stateCheckModeAtLeastOnce,
+	}
+
+	// A transport error has no response body: the cause is only in the error's detail and must not be lost.
+	result, err := DetectorCheckStatus(context.Background(), &state, client)
+	if err != nil {
+		t.Fatalf("Expected a transport error to be tolerated, got %v", err)
+	}
+	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
+		t.Fatalf("Expected a completed, failed check, got %+v", result)
+	}
+	if !strings.Contains(result.Error.Title, "forced error") {
+		t.Errorf("Expected the transport error's cause in the title, got %q", result.Error.Title)
+	}
+	if strings.Contains(result.Error.Title, "Full response:") {
+		t.Errorf("Expected no empty 'Full response:' in the title, got %q", result.Error.Title)
+	}
+}
+
 func TestStatus_TransientErrorFailsAllTheTime(t *testing.T) {
 	ts := newTestServer([]Incident{}, http.StatusServiceUnavailable)
 	defer ts.Close()
