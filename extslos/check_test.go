@@ -393,6 +393,9 @@ func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
 	if strings.Contains(result.Error.Title, "Full response:") {
 		t.Errorf("Expected no empty 'Full response:' in the title, got %q", result.Error.Title)
 	}
+	if strings.Contains(result.Error.Title, ".:") {
+		t.Errorf("Expected no full stop before the cause in the title, got %q", result.Error.Title)
+	}
 }
 
 func TestStatus_TransientErrorFailsAllTheTime(t *testing.T) {

@@ -256,7 +256,7 @@ func (m *SloStateCheckAction) Status(ctx context.Context, state *SloCheckState) 
 // connection refused) there is none, and the cause is in the error's detail instead.
 func withResponse(msg string, res *resty.Response) string {
 	if body := strings.TrimSpace(res.String()); body != "" {
-		return msg + " Full response: " + body
+		return msg + ". Full response: " + body
 	}
 	return msg
 }
@@ -298,10 +298,10 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s.", state.SloID), res), err))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s", state.SloID), res), err))
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s.", res.StatusCode(), state.SloID), res), nil))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s", res.StatusCode(), state.SloID), res), nil))
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {

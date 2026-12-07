@@ -260,7 +260,7 @@ func (m *DetectorStateCheckAction) Status(ctx context.Context, state *DetectorCh
 // connection refused) there is none, and the cause is in the error's detail instead.
 func withResponse(msg string, res *resty.Response) string {
 	if body := strings.TrimSpace(res.String()); body != "" {
-		return msg + " Full response: " + body
+		return msg + ". Full response: " + body
 	}
 	return msg
 }
@@ -278,10 +278,10 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve detector incidents from Splunk for detector %s with uri %s.", state.DetectorId, uri), res), err))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve detector incidents from Splunk for detector %s with uri %s", state.DetectorId, uri), res), err))
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s.", res.StatusCode(), state.DetectorId), res), nil))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s", res.StatusCode(), state.DetectorId), res), nil))
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
