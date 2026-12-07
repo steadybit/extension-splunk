@@ -129,9 +129,6 @@ func getAllSLOs(ctx context.Context, client *resty.Client) ([]discovery_kit_api.
 	}
 
 	if res.StatusCode() != 200 && res.StatusCode() != 404 {
-		log.Warn().Msgf("Splunk API responded with unexpected status code %d while retrieving slos. Full response: %v",
-			res.StatusCode(),
-			res.String())
 		return nil, fmt.Errorf("splunk API responded with unexpected status code %d while retrieving SLOs: %s", res.StatusCode(), strings.TrimSpace(res.String()))
 	} else {
 		log.Trace().Msgf("Splunk response: %v", splunkResponse)
