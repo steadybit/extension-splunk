@@ -1,7 +1,20 @@
 # Changelog
 
-## Unreleased
+## v1.0.28
 
+- chore(deps): bump extension-kit to v1.13.1 and discovery-kit SDK to v1.5.1
+- chore(deps): update action_kit_sdk to v1.4.3 and discovery_kit_sdk to v1.5.2
+- chore(deps): update discovery_kit_sdk to v1.5.3
+- chore(deps): update discovery_kit_sdk to v1.6.0
+- chore: end the Splunk check error titles without a full stop
+- chore: fail the detector and SLO checks on API errors
+- chore: fail the detector and SLO discoveries on API errors
+- chore: import action_kit_api once in the check tests
+- chore: keep the cause of a tolerated Splunk API error
+- chore: let the discovery SDK log a failed Splunk discovery
+- chore: log failed Splunk API calls at error level
+- chore: stop passing the unused token to ghcr-cleanup (#88)
+- chore: tolerate transient Splunk errors in at least once mode
 - fix: authentication errors (401/403) are reported as errors in checks and discoveries instead of being evaluated as empty results
 
 ## v1.0.27
