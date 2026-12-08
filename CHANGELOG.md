@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: authentication errors (401/403) are reported as errors in checks and discoveries instead of being evaluated as empty results
+
 ## v1.0.27
 
 - build(deps): bump github.com/KimMachineGun/automemlimit
