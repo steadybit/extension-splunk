@@ -372,13 +372,13 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 				title := fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once",
 					state.DetectorName,
 					state.ExpectedState)
-				if state.LastApiError != "" {
-					title += " Some polls failed, last API error: " + state.LastApiError
-				}
 				checkError = new(action_kit_api.ActionKitError{
 					Title:  title,
 					Status: extutil.Ptr(action_kit_api.Failed),
 				})
+				if state.LastApiError != "" {
+					checkError.Detail = new("Some polls failed. Last API error: " + state.LastApiError)
+				}
 			}
 		}
 	}

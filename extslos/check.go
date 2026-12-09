@@ -368,16 +368,16 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		}
 
 		if completed && !state.StateCheckSuccess {
-			title := fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once",
+			title := fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once",
 				state.SloName,
 				state.ExpectedState)
-			if state.LastApiError != "" {
-				title += " Some polls failed, last API error: " + state.LastApiError
-			}
 			checkError = new(action_kit_api.ActionKitError{
 				Title:  title,
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
+			if state.LastApiError != "" {
+				checkError.Detail = new("Some polls failed. Last API error: " + state.LastApiError)
+			}
 		}
 	}
 

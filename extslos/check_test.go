@@ -284,7 +284,7 @@ func TestStatus_AtLeastOnce_Failure(t *testing.T) {
 	}
 	if statusResult.Error == nil {
 		t.Errorf("Expected error due to no matching SLO found, got nil")
-	} else if !strings.Contains(statusResult.Error.Title, "didn't triggered") {
+	} else if !strings.Contains(statusResult.Error.Title, "didn't trigger") {
 		t.Errorf("Unexpected error message: %s", statusResult.Error.Title)
 	}
 }
