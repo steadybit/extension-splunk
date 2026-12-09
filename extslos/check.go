@@ -69,8 +69,8 @@ func (m *SloStateCheckAction) NewEmptyState() SloCheckState {
 func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
-		Label:       "Check SLO Alerts",
-		Description: "Check if the slo have active alerts.",
+		Label:       "Check SLO alerts",
+		Description: "Check if the SLO have active alerts.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
@@ -78,14 +78,14 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "default",
-					Description: new("Find SLO by id"),
+					Label:       "Default",
+					Description: new("Find SLO by ID"),
 					Query:       "splunk.slo.id=\"\"",
 				},
 			}),
 		}),
 		Technology:  new("Splunk"),
-		Category:    new("Splunk"),
+		Category:    new("Monitoring"),
 		Kind:        action_kit_api.Check,
 		TimeControl: action_kit_api.TimeControlInternal,
 		Parameters: []action_kit_api.ActionParameter{
@@ -99,7 +99,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "checkNewAlertsOnly",
-				Label:        "Check New Alerts Only",
+				Label:        "Check new alerts only",
 				Description:  new(""),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("false"),
@@ -107,24 +107,24 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:        "expectedStateList",
-				Label:       "Expected SLO Alerts triggered",
+				Label:       "Expected SLO alerts triggered",
 				Description: new(""),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
 					action_kit_api.ExplicitParameterOption{
-						Label: "No Alert",
+						Label: "No alert",
 						Value: noAlerts,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Breach Alert",
+						Label: "Breach alert",
 						Value: breachAlertsTriggered,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Burn Rate Alert",
+						Label: "Burn rate alert",
 						Value: burnRateAlertsTriggered,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Error Budget Left Alert",
+						Label: "Error budget left alert",
 						Value: errorBudgetLeftAlertsTriggered,
 					},
 				}),
@@ -133,8 +133,8 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State Check Mode",
-				Description:  new("How often should the state be checked ?"),
+				Label:        "State check mode",
+				Description:  new("How often should the state be checked?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{
@@ -163,7 +163,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 		Widgets: new([]action_kit_api.Widget{
 			action_kit_api.StateOverTimeWidget{
 				Type:  action_kit_api.ComSteadybitWidgetStateOverTime,
-				Title: "Splunk SLO Active Alerts",
+				Title: "Splunk SLO active alerts",
 				Identity: action_kit_api.StateOverTimeWidgetIdentityConfig{
 					From: "splunk.metric.id",
 				},
@@ -193,7 +193,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	sloId := request.Target.Attributes[attributeID]
 	if len(sloId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -216,7 +216,7 @@ func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, r
 
 	sloName := request.Target.Attributes[attributeName]
 	if len(sloName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -318,7 +318,8 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once. Last API error: %s", state.SloName, state.ExpectedState, state.LastApiError),
+				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once", state.SloName, state.ExpectedState),
+				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
 		}
@@ -342,7 +343,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		if slosFound.Count == 0 {
 			// The message is already phrased in the past tense, so it reads correctly whether reported
 			// immediately (fail early) or at the end of the step (fail at end).
-			title := fmt.Sprintf("The SLO '%s' was not found with the expected state '%s'.",
+			title := fmt.Sprintf("The SLO '%s' was not found with the expected state '%s'",
 				state.SloName,
 				state.ExpectedState)
 			if state.FailEarly {
@@ -367,16 +368,16 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		}
 
 		if completed && !state.StateCheckSuccess {
-			title := fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once.",
+			title := fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once",
 				state.SloName,
 				state.ExpectedState)
-			if state.LastApiError != "" {
-				title += " Some polls failed, last API error: " + state.LastApiError
-			}
 			checkError = new(action_kit_api.ActionKitError{
 				Title:  title,
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
+			if state.LastApiError != "" {
+				checkError.Detail = new("Some polls failed. Last API error: " + state.LastApiError)
+			}
 		}
 	}
 

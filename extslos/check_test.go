@@ -24,11 +24,11 @@ func TestDescribeCheck(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check SLO Alerts" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check SLO Alerts")
+	if desc.Label != "Check SLO alerts" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check SLO alerts")
 	}
-	if desc.Description != "Check if the slo have active alerts." {
-		t.Errorf("Describe() Description = %s; want %s", desc.Description, "Check if the slo have active alerts.")
+	if desc.Description != "Check if the SLO have active alerts." {
+		t.Errorf("Describe() Description = %s; want %s", desc.Description, "Check if the SLO have active alerts.")
 	}
 	if desc.TargetSelection == nil || desc.TargetSelection.TargetType != TargetType {
 		t.Errorf("Describe() TargetSelection not set correctly")
@@ -284,7 +284,7 @@ func TestStatus_AtLeastOnce_Failure(t *testing.T) {
 	}
 	if statusResult.Error == nil {
 		t.Errorf("Expected error due to no matching SLO found, got nil")
-	} else if !strings.Contains(statusResult.Error.Title, "didn't triggered") {
+	} else if !strings.Contains(statusResult.Error.Title, "didn't trigger") {
 		t.Errorf("Unexpected error message: %s", statusResult.Error.Title)
 	}
 }
@@ -362,8 +362,8 @@ func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
 	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
 		t.Fatalf("Expected a completed, failed check, got %+v", result)
 	}
-	if !strings.Contains(result.Error.Title, "Last API error") || !strings.Contains(result.Error.Title, "503") {
-		t.Errorf("Expected the last API error in the title, got %q", result.Error.Title)
+	if !strings.Contains(*result.Error.Detail, "Last API error") || !strings.Contains(*result.Error.Detail, "503") {
+		t.Errorf("Expected the last API error in the detail, got %q", *result.Error.Detail)
 	}
 }
 
@@ -387,14 +387,14 @@ func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
 	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
 		t.Fatalf("Expected a completed, failed check, got %+v", result)
 	}
-	if !strings.Contains(result.Error.Title, "forced error") {
-		t.Errorf("Expected the transport error's cause in the title, got %q", result.Error.Title)
+	if !strings.Contains(*result.Error.Detail, "forced error") {
+		t.Errorf("Expected the transport error's cause in the detail, got %q", *result.Error.Detail)
 	}
-	if strings.Contains(result.Error.Title, "Full response:") {
-		t.Errorf("Expected no empty 'Full response:' in the title, got %q", result.Error.Title)
+	if strings.Contains(*result.Error.Detail, "Full response:") {
+		t.Errorf("Expected no empty 'Full response:' in the detail, got %q", *result.Error.Detail)
 	}
-	if strings.Contains(result.Error.Title, ".:") {
-		t.Errorf("Expected no full stop before the cause in the title, got %q", result.Error.Title)
+	if strings.Contains(*result.Error.Detail, ".:") {
+		t.Errorf("Expected no full stop before the cause in the detail, got %q", *result.Error.Detail)
 	}
 }
 

@@ -43,8 +43,8 @@ func TestDescribe(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check Detector Incidents" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check Detector Incidents")
+	if desc.Label != "Check detector incidents" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check detector incidents")
 	}
 	// Check that at least one parameter is defined.
 	if len(desc.Parameters) == 0 {
@@ -98,8 +98,8 @@ func TestDescribeCheck(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check Detector Incidents" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check Detector Incidents")
+	if desc.Label != "Check detector incidents" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check detector incidents")
 	}
 	// Check that at least one parameter is defined.
 	if len(desc.Parameters) == 0 {
@@ -394,8 +394,8 @@ func TestStatus_TransientErrorToleratedAtLeastOnce(t *testing.T) {
 	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
 		t.Fatalf("Expected a completed, failed check, got %+v", result)
 	}
-	if !strings.Contains(result.Error.Title, "Last API error") || !strings.Contains(result.Error.Title, "503") {
-		t.Errorf("Expected the last API error in the title, got %q", result.Error.Title)
+	if !strings.Contains(*result.Error.Detail, "Last API error") || !strings.Contains(*result.Error.Detail, "503") {
+		t.Errorf("Expected the last API error in the detail, got %q", *result.Error.Detail)
 	}
 }
 
@@ -419,14 +419,14 @@ func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
 	if !result.Completed || result.Error == nil || *result.Error.Status != actionApi.Failed {
 		t.Fatalf("Expected a completed, failed check, got %+v", result)
 	}
-	if !strings.Contains(result.Error.Title, "forced error") {
-		t.Errorf("Expected the transport error's cause in the title, got %q", result.Error.Title)
+	if !strings.Contains(*result.Error.Detail, "forced error") {
+		t.Errorf("Expected the transport error's cause in the detail, got %q", *result.Error.Detail)
 	}
-	if strings.Contains(result.Error.Title, "Full response:") {
-		t.Errorf("Expected no empty 'Full response:' in the title, got %q", result.Error.Title)
+	if strings.Contains(*result.Error.Detail, "Full response:") {
+		t.Errorf("Expected no empty 'Full response:' in the detail, got %q", *result.Error.Detail)
 	}
-	if strings.Contains(result.Error.Title, ".:") {
-		t.Errorf("Expected no full stop before the cause in the title, got %q", result.Error.Title)
+	if strings.Contains(*result.Error.Detail, ".:") {
+		t.Errorf("Expected no full stop before the cause in the detail, got %q", *result.Error.Detail)
 	}
 }
 

@@ -69,7 +69,7 @@ func (m *DetectorStateCheckAction) NewEmptyState() DetectorCheckState {
 func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
-		Label:       "Check Detector Incidents",
+		Label:       "Check detector incidents",
 		Description: "Check if the detector have active incidents.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
@@ -78,14 +78,14 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "default",
-					Description: new("Find Detector by id"),
+					Label:       "Default",
+					Description: new("Find detector by ID"),
 					Query:       "splunk.detector.id=\"\"",
 				},
 			}),
 		}),
 		Technology:  new("Splunk"),
-		Category:    new("Splunk"),
+		Category:    new("Monitoring"),
 		Kind:        action_kit_api.Check,
 		TimeControl: action_kit_api.TimeControlInternal,
 		Parameters: []action_kit_api.ActionParameter{
@@ -99,7 +99,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "checkNewIncidentsOnly",
-				Label:        "Check New Incidents Only",
+				Label:        "Check new incidents only",
 				Description:  new(""),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("false"),
@@ -107,12 +107,12 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:        "expectedStateList",
-				Label:       "Expected Incident Anomaly State",
+				Label:       "Expected incident anomaly state",
 				Description: new(""),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
 					action_kit_api.ExplicitParameterOption{
-						Label: "No Incidents At All",
+						Label: "No incidents at all",
 						Value: NoIncident,
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -124,7 +124,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 						Value: ManuallyResolved,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Ok",
+						Label: "OK",
 						Value: Ok,
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -137,8 +137,8 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State Check Mode",
-				Description:  new("How often should the state be checked ?"),
+				Label:        "State check mode",
+				Description:  new("How often should the state be checked?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{
@@ -167,7 +167,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 		Widgets: new([]action_kit_api.Widget{
 			action_kit_api.StateOverTimeWidget{
 				Type:  action_kit_api.ComSteadybitWidgetStateOverTime,
-				Title: "Splunk Detector Incidents State",
+				Title: "Splunk detector incidents state",
 				Identity: action_kit_api.StateOverTimeWidgetIdentityConfig{
 					From: "splunk.metric.id",
 				},
@@ -197,7 +197,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	detectorId := request.Target.Attributes[attributeID]
 	if len(detectorId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -220,7 +220,7 @@ func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorChe
 
 	detectorName := request.Target.Attributes[attributeName]
 	if len(detectorName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -281,7 +281,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve detector incidents from Splunk for detector %s with uri %s", state.DetectorId, uri), res), err))
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving Detector incidents for detector %s", res.StatusCode(), state.DetectorId), res), nil))
+		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving detector incidents for detector %s", res.StatusCode(), state.DetectorId), res), nil))
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
@@ -298,7 +298,8 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once. Last API error: %s", state.DetectorName, state.ExpectedState, state.LastApiError),
+				Title:  fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once", state.DetectorName, state.ExpectedState),
+				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
 		}
@@ -338,9 +339,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			for _, incident := range incidents {
 				if state.ExpectedState != incident.AnomalyState {
 					recordDeviation(
-						fmt.Sprintf("One of the incidents of the detector '%s' has state '%s' whereas '%s' is expected.",
+						fmt.Sprintf("One of the incidents of the detector '%s' has state '%s' whereas '%s' is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState),
-						fmt.Sprintf("One of the incidents of the detector '%s' had state '%s' whereas '%s' is expected.",
+						fmt.Sprintf("One of the incidents of the detector '%s' had state '%s' whereas '%s' is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState))
 					break
 				}
@@ -348,9 +349,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			if state.ExpectedState != NoIncident {
 				if len(incidents) == 0 {
 					recordDeviation(
-						fmt.Sprintf("No incidents found for detector '%s' whereas incident(s) with '%s' state is expected.",
+						fmt.Sprintf("No incidents found for detector '%s' whereas incident(s) with '%s' state is expected",
 							state.DetectorName, state.ExpectedState),
-						fmt.Sprintf("No incidents were found for detector '%s' whereas incident(s) with '%s' state is expected.",
+						fmt.Sprintf("No incidents were found for detector '%s' whereas incident(s) with '%s' state is expected",
 							state.DetectorName, state.ExpectedState))
 				}
 			}
@@ -368,16 +369,16 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			}
 
 			if completed && !state.StateCheckSuccess {
-				title := fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once.",
+				title := fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once",
 					state.DetectorName,
 					state.ExpectedState)
-				if state.LastApiError != "" {
-					title += " Some polls failed, last API error: " + state.LastApiError
-				}
 				checkError = new(action_kit_api.ActionKitError{
 					Title:  title,
 					Status: extutil.Ptr(action_kit_api.Failed),
 				})
+				if state.LastApiError != "" {
+					checkError.Detail = new("Some polls failed. Last API error: " + state.LastApiError)
+				}
 			}
 		}
 	}

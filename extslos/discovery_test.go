@@ -37,7 +37,7 @@ func TestDescribeTarget(t *testing.T) {
 	if td.Label.One != "Splunk SLO" || td.Label.Other != "Splunk SLOs" {
 		t.Errorf("DescribeTarget() Label = %+v; want {One: 'Splunk SLO', Other: 'Splunk SLOs'}", td.Label)
 	}
-	if td.Category == nil || *td.Category != "monitoring" {
+	if td.Category == nil || *td.Category != "Monitoring" {
 		t.Errorf("DescribeTarget() Category = %v; want 'monitoring'", td.Category)
 	}
 	if td.Icon == nil || *td.Icon != targetIcon {
