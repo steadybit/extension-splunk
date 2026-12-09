@@ -163,7 +163,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 		Widgets: new([]action_kit_api.Widget{
 			action_kit_api.StateOverTimeWidget{
 				Type:  action_kit_api.ComSteadybitWidgetStateOverTime,
-				Title: "Splunk SLO Active Alerts",
+				Title: "Splunk SLO active alerts",
 				Identity: action_kit_api.StateOverTimeWidgetIdentityConfig{
 					From: "splunk.metric.id",
 				},
@@ -193,7 +193,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	sloId := request.Target.Attributes[attributeID]
 	if len(sloId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -216,7 +216,7 @@ func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, r
 
 	sloName := request.Target.Attributes[attributeName]
 	if len(sloName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute.", nil))
+		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -318,7 +318,8 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once. Last API error: %s", state.SloName, state.ExpectedState, state.LastApiError),
+				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once", state.SloName, state.ExpectedState),
+				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
 		}
@@ -342,7 +343,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		if slosFound.Count == 0 {
 			// The message is already phrased in the past tense, so it reads correctly whether reported
 			// immediately (fail early) or at the end of the step (fail at end).
-			title := fmt.Sprintf("The SLO '%s' was not found with the expected state '%s'.",
+			title := fmt.Sprintf("The SLO '%s' was not found with the expected state '%s'",
 				state.SloName,
 				state.ExpectedState)
 			if state.FailEarly {
@@ -367,7 +368,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		}
 
 		if completed && !state.StateCheckSuccess {
-			title := fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once.",
+			title := fmt.Sprintf("The SLO '%s'  didn't triggered this type of alerts '%s' at least once",
 				state.SloName,
 				state.ExpectedState)
 			if state.LastApiError != "" {
