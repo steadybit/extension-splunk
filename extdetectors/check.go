@@ -85,7 +85,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			}),
 		}),
 		Technology:  new("Splunk"),
-		Category:    new("Splunk"),
+		Category:    new("Monitoring"),
 		Kind:        action_kit_api.Check,
 		TimeControl: action_kit_api.TimeControlInternal,
 		Parameters: []action_kit_api.ActionParameter{
