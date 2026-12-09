@@ -69,7 +69,7 @@ func (m *DetectorStateCheckAction) NewEmptyState() DetectorCheckState {
 func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
-		Label:       "Check Detector Incidents",
+		Label:       "Check detector incidents",
 		Description: "Check if the detector have active incidents.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
@@ -78,8 +78,8 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "default",
-					Description: new("Find Detector by id"),
+					Label:       "Default",
+					Description: new("Find detector by ID"),
 					Query:       "splunk.detector.id=\"\"",
 				},
 			}),
@@ -99,7 +99,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "checkNewIncidentsOnly",
-				Label:        "Check New Incidents Only",
+				Label:        "Check new incidents only",
 				Description:  new(""),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("false"),
@@ -107,12 +107,12 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:        "expectedStateList",
-				Label:       "Expected Incident Anomaly State",
+				Label:       "Expected incident anomaly state",
 				Description: new(""),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
 					action_kit_api.ExplicitParameterOption{
-						Label: "No Incidents At All",
+						Label: "No incidents at all",
 						Value: NoIncident,
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -124,7 +124,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 						Value: ManuallyResolved,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Ok",
+						Label: "OK",
 						Value: Ok,
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -137,8 +137,8 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State Check Mode",
-				Description:  new("How often should the state be checked ?"),
+				Label:        "State check mode",
+				Description:  new("How often should the state be checked?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{

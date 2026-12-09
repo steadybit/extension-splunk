@@ -69,8 +69,8 @@ func (m *SloStateCheckAction) NewEmptyState() SloCheckState {
 func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
-		Label:       "Check SLO Alerts",
-		Description: "Check if the slo have active alerts.",
+		Label:       "Check SLO alerts",
+		Description: "Check if the SLO have active alerts.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
@@ -78,8 +78,8 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "default",
-					Description: new("Find SLO by id"),
+					Label:       "Default",
+					Description: new("Find SLO by ID"),
 					Query:       "splunk.slo.id=\"\"",
 				},
 			}),
@@ -99,7 +99,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "checkNewAlertsOnly",
-				Label:        "Check New Alerts Only",
+				Label:        "Check new alerts only",
 				Description:  new(""),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("false"),
@@ -107,24 +107,24 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:        "expectedStateList",
-				Label:       "Expected SLO Alerts triggered",
+				Label:       "Expected SLO alerts triggered",
 				Description: new(""),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
 					action_kit_api.ExplicitParameterOption{
-						Label: "No Alert",
+						Label: "No alert",
 						Value: noAlerts,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Breach Alert",
+						Label: "Breach alert",
 						Value: breachAlertsTriggered,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Burn Rate Alert",
+						Label: "Burn rate alert",
 						Value: burnRateAlertsTriggered,
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Error Budget Left Alert",
+						Label: "Error budget left alert",
 						Value: errorBudgetLeftAlertsTriggered,
 					},
 				}),
@@ -133,8 +133,8 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State Check Mode",
-				Description:  new("How often should the state be checked ?"),
+				Label:        "State check mode",
+				Description:  new("How often should the state be checked?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{

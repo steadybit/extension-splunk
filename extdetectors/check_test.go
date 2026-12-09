@@ -43,8 +43,8 @@ func TestDescribe(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check Detector Incidents" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check Detector Incidents")
+	if desc.Label != "Check detector incidents" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check detector incidents")
 	}
 	// Check that at least one parameter is defined.
 	if len(desc.Parameters) == 0 {
@@ -98,8 +98,8 @@ func TestDescribeCheck(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check Detector Incidents" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check Detector Incidents")
+	if desc.Label != "Check detector incidents" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check detector incidents")
 	}
 	// Check that at least one parameter is defined.
 	if len(desc.Parameters) == 0 {

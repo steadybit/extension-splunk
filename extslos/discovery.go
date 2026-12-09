@@ -91,8 +91,8 @@ func (d *sloDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescrip
 		}, {
 			Attribute: attributeName,
 			Label: discovery_kit_api.PluralLabel{
-				One:   "name",
-				Other: "names",
+				One:   "Name",
+				Other: "Names",
 			},
 		}, {
 			Attribute: attributeIndicator,

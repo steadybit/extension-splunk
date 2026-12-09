@@ -24,11 +24,11 @@ func TestDescribeCheck(t *testing.T) {
 	if desc.Id != expectedID {
 		t.Errorf("Describe() Id = %s; want %s", desc.Id, expectedID)
 	}
-	if desc.Label != "Check SLO Alerts" {
-		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check SLO Alerts")
+	if desc.Label != "Check SLO alerts" {
+		t.Errorf("Describe() Label = %s; want %s", desc.Label, "Check SLO alerts")
 	}
-	if desc.Description != "Check if the slo have active alerts." {
-		t.Errorf("Describe() Description = %s; want %s", desc.Description, "Check if the slo have active alerts.")
+	if desc.Description != "Check if the SLO have active alerts." {
+		t.Errorf("Describe() Description = %s; want %s", desc.Description, "Check if the SLO have active alerts.")
 	}
 	if desc.TargetSelection == nil || desc.TargetSelection.TargetType != TargetType {
 		t.Errorf("Describe() TargetSelection not set correctly")
