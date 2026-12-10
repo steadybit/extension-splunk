@@ -390,8 +390,8 @@ func TestStatus_TransportErrorToleratedAtLeastOnceKeepsCause(t *testing.T) {
 	if !strings.Contains(*result.Error.Detail, "forced error") {
 		t.Errorf("Expected the transport error's cause in the detail, got %q", *result.Error.Detail)
 	}
-	if strings.Contains(*result.Error.Detail, "Full response:") {
-		t.Errorf("Expected no empty 'Full response:' in the detail, got %q", *result.Error.Detail)
+	if strings.Contains(*result.Error.Detail, "Response:") {
+		t.Errorf("Expected no empty \"Response:\" in the detail, got %q", *result.Error.Detail)
 	}
 	if strings.Contains(*result.Error.Detail, ".:") {
 		t.Errorf("Expected no full stop before the cause in the detail, got %q", *result.Error.Detail)
