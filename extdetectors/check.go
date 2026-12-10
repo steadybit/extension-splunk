@@ -157,7 +157,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			{
 				Name:         "failEarly",
 				Label:        "Fail early",
-				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the 'All the time' mode; 'At least once' can only be evaluated at the end of the step."),
+				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the \"All the time\" mode; \"At least once\" can only be evaluated at the end of the step."),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("true"),
 				Required:     new(false),
@@ -197,7 +197,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	detectorId := request.Target.Attributes[attributeID]
 	if len(detectorId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeID+"\" attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -220,7 +220,7 @@ func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorChe
 
 	detectorName := request.Target.Attributes[attributeName]
 	if len(detectorName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeName+"\" attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -303,7 +303,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once", state.DetectorName, state.ExpectedState),
+				Title:  fmt.Sprintf("Detector \"%s\" incidents didn't have status \"%s\" at least once", state.DetectorName, state.ExpectedState),
 				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
@@ -344,9 +344,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			for _, incident := range incidents {
 				if state.ExpectedState != incident.AnomalyState {
 					recordDeviation(
-						fmt.Sprintf("One of the incidents of the detector '%s' has state '%s' whereas '%s' is expected",
+						fmt.Sprintf("One of the incidents of the detector \"%s\" has state \"%s\" whereas \"%s\" is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState),
-						fmt.Sprintf("One of the incidents of the detector '%s' had state '%s' whereas '%s' is expected",
+						fmt.Sprintf("One of the incidents of the detector \"%s\" had state \"%s\" whereas \"%s\" is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState))
 					break
 				}
@@ -354,9 +354,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			if state.ExpectedState != NoIncident {
 				if len(incidents) == 0 {
 					recordDeviation(
-						fmt.Sprintf("No incidents found for detector '%s' whereas incident(s) with '%s' state is expected",
+						fmt.Sprintf("No incidents found for detector \"%s\" whereas incident(s) with \"%s\" state is expected",
 							state.DetectorName, state.ExpectedState),
-						fmt.Sprintf("No incidents were found for detector '%s' whereas incident(s) with '%s' state is expected",
+						fmt.Sprintf("No incidents were found for detector \"%s\" whereas incident(s) with \"%s\" state is expected",
 							state.DetectorName, state.ExpectedState))
 				}
 			}
@@ -374,7 +374,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			}
 
 			if completed && !state.StateCheckSuccess {
-				title := fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once",
+				title := fmt.Sprintf("Detector \"%s\" incidents didn't have status \"%s\" at least once",
 					state.DetectorName,
 					state.ExpectedState)
 				checkError = new(action_kit_api.ActionKitError{
