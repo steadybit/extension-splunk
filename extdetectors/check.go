@@ -78,7 +78,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "Default",
+					Label:       "Detector ID",
 					Description: new("Find detector by ID"),
 					Query:       "splunk.detector.id=\"\"",
 				},

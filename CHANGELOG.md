@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: the prefill query labels of the detector and SLO checks say what they are filled with ("Detector ID", "SLO ID") instead of "Default"
 - fix: the check mode parameter is called "Check mode", like in the other checks
 - fix: error titles of the detector and SLO checks no longer contain the Splunk response body, the detail shows it
 - fix: grammar of the detector and SLO check descriptions
