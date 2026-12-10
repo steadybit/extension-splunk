@@ -252,13 +252,18 @@ func (m *SloStateCheckAction) Status(ctx context.Context, state *SloCheckState) 
 	return SLOCheckStatus(ctx, state, RestyClient)
 }
 
-// withResponse appends the response body to msg, if there is one: after a transport error (timeout, DNS,
-// connection refused) there is none, and the cause is in the error's detail instead.
-func withResponse(msg string, res *resty.Response) string {
+// apiError builds the error of a failed Splunk API call. The title says what failed; the detail carries the
+// cause of a transport error (timeout, DNS, connection refused) and the response body, if there is one.
+func apiError(title string, res *resty.Response, err error) *extension_kit.ExtensionError {
+	apiErr := extension_kit.ToError(title, err)
 	if body := strings.TrimSpace(res.String()); body != "" {
-		return msg + ". Full response: " + body
+		detail := "Response: " + body
+		if apiErr.Detail != nil && *apiErr.Detail != "" {
+			detail = *apiErr.Detail + ". " + detail
+		}
+		apiErr.Detail = &detail
 	}
-	return msg
+	return &apiErr
 }
 
 func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Client) (*action_kit_api.StatusResult, error) {
@@ -298,10 +303,10 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s", state.SloID), res), err))
+		apiErr = apiError(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s", state.SloID), res, err)
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s", res.StatusCode(), state.SloID), res), nil))
+		apiErr = apiError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s", res.StatusCode(), state.SloID), res, nil)
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
