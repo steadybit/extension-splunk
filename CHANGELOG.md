@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- fix: texts quote values and labels with double quotes instead of single quotes
+- fix: the prefill query labels of the detector and SLO checks say what they are filled with ("Detector ID", "SLO ID") instead of "Default"
+- fix: the check mode parameter is called "Check mode", like in the other checks
+- fix: error titles of the detector and SLO checks no longer contain the Splunk response body, the detail shows it
+- fix: grammar of the detector and SLO check descriptions
 - fix: sentence case for all user-visible labels, following the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md)
 
 ## v1.0.28

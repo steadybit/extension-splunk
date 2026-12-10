@@ -70,7 +70,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
 		Label:       "Check detector incidents",
-		Description: "Check if the detector have active incidents.",
+		Description: "Check if the detector has active incidents.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
@@ -78,7 +78,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "Default",
+					Label:       "Detector ID",
 					Description: new("Find detector by ID"),
 					Query:       "splunk.detector.id=\"\"",
 				},
@@ -137,8 +137,8 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State check mode",
-				Description:  new("How often should the state be checked?"),
+				Label:        "Check mode",
+				Description:  new("Should the step succeed if the expected state is observed at least once or all the time?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{
@@ -157,7 +157,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 			{
 				Name:         "failEarly",
 				Label:        "Fail early",
-				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the 'All the time' mode; 'At least once' can only be evaluated at the end of the step."),
+				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the \"All the time\" mode; \"At least once\" can only be evaluated at the end of the step."),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("true"),
 				Required:     new(false),
@@ -197,7 +197,7 @@ func (m *DetectorStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	detectorId := request.Target.Attributes[attributeID]
 	if len(detectorId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeID+"\" attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -220,7 +220,7 @@ func (m *DetectorStateCheckAction) Prepare(_ context.Context, state *DetectorChe
 
 	detectorName := request.Target.Attributes[attributeName]
 	if len(detectorName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeName+"\" attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -256,13 +256,18 @@ func (m *DetectorStateCheckAction) Status(ctx context.Context, state *DetectorCh
 	return DetectorCheckStatus(ctx, state, RestyClient)
 }
 
-// withResponse appends the response body to msg, if there is one: after a transport error (timeout, DNS,
-// connection refused) there is none, and the cause is in the error's detail instead.
-func withResponse(msg string, res *resty.Response) string {
+// apiError builds the error of a failed Splunk API call. The title says what failed; the detail carries the
+// cause of a transport error (timeout, DNS, connection refused) and the response body, if there is one.
+func apiError(title string, res *resty.Response, err error) *extension_kit.ExtensionError {
+	apiErr := extension_kit.ToError(title, err)
 	if body := strings.TrimSpace(res.String()); body != "" {
-		return msg + ". Full response: " + body
+		detail := "Response: " + body
+		if apiErr.Detail != nil && *apiErr.Detail != "" {
+			detail = *apiErr.Detail + ". " + detail
+		}
+		apiErr.Detail = &detail
 	}
-	return msg
+	return &apiErr
 }
 
 func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client *resty.Client) (*action_kit_api.StatusResult, error) {
@@ -278,10 +283,10 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve detector incidents from Splunk for detector %s with uri %s", state.DetectorId, uri), res), err))
+		apiErr = apiError(fmt.Sprintf("Failed to retrieve detector incidents from Splunk for detector %s with uri %s", state.DetectorId, uri), res, err)
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving detector incidents for detector %s", res.StatusCode(), state.DetectorId), res), nil))
+		apiErr = apiError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving detector incidents for detector %s", res.StatusCode(), state.DetectorId), res, nil)
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
@@ -298,7 +303,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once", state.DetectorName, state.ExpectedState),
+				Title:  fmt.Sprintf("Detector \"%s\" incidents didn't have status \"%s\" at least once", state.DetectorName, state.ExpectedState),
 				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
@@ -339,9 +344,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			for _, incident := range incidents {
 				if state.ExpectedState != incident.AnomalyState {
 					recordDeviation(
-						fmt.Sprintf("One of the incidents of the detector '%s' has state '%s' whereas '%s' is expected",
+						fmt.Sprintf("One of the incidents of the detector \"%s\" has state \"%s\" whereas \"%s\" is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState),
-						fmt.Sprintf("One of the incidents of the detector '%s' had state '%s' whereas '%s' is expected",
+						fmt.Sprintf("One of the incidents of the detector \"%s\" had state \"%s\" whereas \"%s\" is expected",
 							state.DetectorName, incident.AnomalyState, state.ExpectedState))
 					break
 				}
@@ -349,9 +354,9 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			if state.ExpectedState != NoIncident {
 				if len(incidents) == 0 {
 					recordDeviation(
-						fmt.Sprintf("No incidents found for detector '%s' whereas incident(s) with '%s' state is expected",
+						fmt.Sprintf("No incidents found for detector \"%s\" whereas incident(s) with \"%s\" state is expected",
 							state.DetectorName, state.ExpectedState),
-						fmt.Sprintf("No incidents were found for detector '%s' whereas incident(s) with '%s' state is expected",
+						fmt.Sprintf("No incidents were found for detector \"%s\" whereas incident(s) with \"%s\" state is expected",
 							state.DetectorName, state.ExpectedState))
 				}
 			}
@@ -369,7 +374,7 @@ func DetectorCheckStatus(ctx context.Context, state *DetectorCheckState, client 
 			}
 
 			if completed && !state.StateCheckSuccess {
-				title := fmt.Sprintf("Detector '%s' incidents didn't have status '%s' at least once",
+				title := fmt.Sprintf("Detector \"%s\" incidents didn't have status \"%s\" at least once",
 					state.DetectorName,
 					state.ExpectedState)
 				checkError = new(action_kit_api.ActionKitError{

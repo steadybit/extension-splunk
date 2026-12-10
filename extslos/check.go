@@ -70,7 +70,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
 		Label:       "Check SLO alerts",
-		Description: "Check if the SLO have active alerts.",
+		Description: "Check if the SLO has active alerts.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
@@ -78,7 +78,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			QuantityRestriction: extutil.Ptr(action_kit_api.QuantityRestrictionAll),
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "Default",
+					Label:       "SLO ID",
 					Description: new("Find SLO by ID"),
 					Query:       "splunk.slo.id=\"\"",
 				},
@@ -133,8 +133,8 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "stateCheckMode",
-				Label:        "State check mode",
-				Description:  new("How often should the state be checked?"),
+				Label:        "Check mode",
+				Description:  new("Should the step succeed if the expected state is observed at least once or all the time?"),
 				Type:         action_kit_api.ActionParameterTypeString,
 				DefaultValue: new(stateCheckModeAllTheTime),
 				Options: new([]action_kit_api.ParameterOption{
@@ -153,7 +153,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 			{
 				Name:         "failEarly",
 				Label:        "Fail early",
-				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the 'All the time' mode; 'At least once' can only be evaluated at the end of the step."),
+				Description:  new("If enabled, the check fails as soon as a deviating state is observed. If disabled, the check keeps collecting events for the whole duration and only fails at the end of the step. Only affects the \"All the time\" mode; \"At least once\" can only be evaluated at the end of the step."),
 				Type:         action_kit_api.ActionParameterTypeBoolean,
 				DefaultValue: new("true"),
 				Required:     new(false),
@@ -193,7 +193,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	sloId := request.Target.Attributes[attributeID]
 	if len(sloId) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeID+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeID+"\" attribute", nil))
 	}
 
 	duration := request.Config["duration"].(float64)
@@ -216,7 +216,7 @@ func (m *SloStateCheckAction) Prepare(_ context.Context, state *SloCheckState, r
 
 	sloName := request.Target.Attributes[attributeName]
 	if len(sloName) == 0 {
-		return nil, new(extension_kit.ToError("Target is missing the '"+attributeName+"' attribute", nil))
+		return nil, new(extension_kit.ToError("Target is missing the \""+attributeName+"\" attribute", nil))
 	}
 
 	// Default to failing early to preserve the previous behavior for experiments that don't set this parameter.
@@ -252,13 +252,18 @@ func (m *SloStateCheckAction) Status(ctx context.Context, state *SloCheckState) 
 	return SLOCheckStatus(ctx, state, RestyClient)
 }
 
-// withResponse appends the response body to msg, if there is one: after a transport error (timeout, DNS,
-// connection refused) there is none, and the cause is in the error's detail instead.
-func withResponse(msg string, res *resty.Response) string {
+// apiError builds the error of a failed Splunk API call. The title says what failed; the detail carries the
+// cause of a transport error (timeout, DNS, connection refused) and the response body, if there is one.
+func apiError(title string, res *resty.Response, err error) *extension_kit.ExtensionError {
+	apiErr := extension_kit.ToError(title, err)
 	if body := strings.TrimSpace(res.String()); body != "" {
-		return msg + ". Full response: " + body
+		detail := "Response: " + body
+		if apiErr.Detail != nil && *apiErr.Detail != "" {
+			detail = *apiErr.Detail + ". " + detail
+		}
+		apiErr.Detail = &detail
 	}
-	return msg
+	return &apiErr
 }
 
 func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Client) (*action_kit_api.StatusResult, error) {
@@ -298,10 +303,10 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 	var apiErr *extension_kit.ExtensionError
 	transient := false
 	if err != nil {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s", state.SloID), res), err))
+		apiErr = apiError(fmt.Sprintf("Failed to retrieve SLOs from Splunk for ID %s", state.SloID), res, err)
 		transient = true
 	} else if !res.IsSuccess() {
-		apiErr = new(extension_kit.ToError(withResponse(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s", res.StatusCode(), state.SloID), res), nil))
+		apiErr = apiError(fmt.Sprintf("Splunk API responded with unexpected status code %d while retrieving SLOs for ID %s", res.StatusCode(), state.SloID), res, nil)
 		transient = res.StatusCode() == http.StatusTooManyRequests || res.StatusCode() >= 500
 	}
 	if apiErr != nil {
@@ -318,7 +323,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		var checkError *action_kit_api.ActionKitError
 		if completed && len(state.ExpectedState) > 0 && !state.StateCheckSuccess {
 			checkError = new(action_kit_api.ActionKitError{
-				Title:  fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once", state.SloName, state.ExpectedState),
+				Title:  fmt.Sprintf("The SLO \"%s\" didn't trigger alerts of type \"%s\" at least once", state.SloName, state.ExpectedState),
 				Detail: new("Last API error: " + state.LastApiError),
 				Status: extutil.Ptr(action_kit_api.Failed),
 			})
@@ -343,7 +348,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		if slosFound.Count == 0 {
 			// The message is already phrased in the past tense, so it reads correctly whether reported
 			// immediately (fail early) or at the end of the step (fail at end).
-			title := fmt.Sprintf("The SLO '%s' was not found with the expected state '%s'",
+			title := fmt.Sprintf("The SLO \"%s\" was not found with the expected state \"%s\"",
 				state.SloName,
 				state.ExpectedState)
 			if state.FailEarly {
@@ -368,7 +373,7 @@ func SLOCheckStatus(ctx context.Context, state *SloCheckState, client *resty.Cli
 		}
 
 		if completed && !state.StateCheckSuccess {
-			title := fmt.Sprintf("The SLO '%s' didn't trigger alerts of type '%s' at least once",
+			title := fmt.Sprintf("The SLO \"%s\" didn't trigger alerts of type \"%s\" at least once",
 				state.SloName,
 				state.ExpectedState)
 			checkError = new(action_kit_api.ActionKitError{
