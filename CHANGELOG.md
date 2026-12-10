@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: grammar of the detector and SLO check descriptions
 - fix: sentence case for all user-visible labels, following the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md)
 
 ## v1.0.28

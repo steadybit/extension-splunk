@@ -70,7 +70,7 @@ func (m *SloStateCheckAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          fmt.Sprintf("%s.check", TargetType),
 		Label:       "Check SLO alerts",
-		Description: "Check if the SLO have active alerts.",
+		Description: "Check if the SLO has active alerts.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
