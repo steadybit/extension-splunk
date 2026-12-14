@@ -2,10 +2,11 @@
 
 ## Unreleased
 
+- fix: the detector and SLO checks are in the "Monitoring" category instead of "Splunk"
 - fix: texts quote values and labels with double quotes instead of single quotes
 - fix: the prefill query labels of the detector and SLO checks say what they are filled with ("Detector ID", "SLO ID") instead of "Default"
 - fix: the check mode parameter is called "Check mode", like in the other checks
-- fix: error titles of the detector and SLO checks no longer contain the Splunk response body, the detail shows it
+- fix: error titles of the detector and SLO checks no longer contain the Splunk response body or the last API error of failed polls, the detail shows them
 - fix: grammar of the detector and SLO check descriptions
 - fix: sentence case for all user-visible labels, following the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md)
 
@@ -32,7 +33,6 @@
 - build(deps): bump github.com/KimMachineGun/automemlimit
 - build(deps): bump github.com/steadybit/action-kit/go/action_kit_test
 - build(deps): bump github.com/steadybit/extension-kit
-- chore: merge duplicate v1.0.26 changelog sections
 - chore: remove invalid artifacthub.io/images annotation
 - ci: restart test environments without the deployer token (#86)
 - ci: stop passing unused secrets to the shared workflow (#83)
